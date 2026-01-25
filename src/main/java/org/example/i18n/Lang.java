@@ -15,7 +15,9 @@ public class Lang {
                     "services", "ҮЙЛЧИЛГЭЭ",
                     "information", "МЭДЭЭЛЭЛ",
                     "back", "Буцах",
-                    "thank_you", "БАЯРЛАЛАА!"
+                    "thank_you", "БАЯРЛАЛАА!",  
+                    "pay", "ТӨЛӨХ", 
+                    "empty_cart", "Сагс хоосон байна"
             ),
             "en", Map.of(
                     "pleaseChooseProduct", "Please choose your product.",
@@ -24,7 +26,9 @@ public class Lang {
                     "services", "Services",
                     "information", "Information",
                     "back", "Back",
-                    "thank_you", "Thank You!"
+                    "thank_you", "Thank You!",
+                    "pay", "Pay",   
+                    "empty_cart", "Cart is empty"
             )
     );
 

@@ -1,105 +1,176 @@
-// src/main/java/org/example/screens/ProductScreen.java
 package org.example.screens;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
+import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+
+import org.example.components.CartItemRow;
 import org.example.components.ProductButton;
-import org.example.components.QuantitySelector;
 import org.example.i18n.Lang;
 
-import javax.swing.*;
 import java.util.HashMap;
 import java.util.Map;
 
 public class ProductScreen {
 
-    private final Scene scene;
+    private Scene scene;
     private final Map<Integer, Integer> cart = new HashMap<>();
     private final Label totalLabel;
     private final Button payButton;
+    private final VBox cartItemsList;
+
+    private final String[] names = {"Espresso", "Iced Tea", "Macaron", "Cake", "Wrap", "Salad", "Burger", "Steak"};
+    private final double[] prices = {4500, 3500, 6800, 5000, 8900, 7500, 10000, 20000};
+    private final int[] stock = {12, 8, 5, 10, 120, 3, 1, 7};
 
     public ProductScreen(Stage stage) {
 
-        Label title = new Label(Lang.get("pleaseChooseProduct"));
-        title.setStyle("-fx-font-size: 56px; -fx-font-weight: bold; -fx-text-fill: white;");
+        BorderPane root = new BorderPane();
+        root.setPadding(new Insets(20));
 
+        // ===== TOP BAR =====
+        Label title = new Label(Lang.get("pleaseChooseProduct"));
+        title.getStyleClass().add("h1");
+
+        HBox topBox = new HBox(title);
+        topBox.setAlignment(Pos.CENTER);
+        topBox.getStyleClass().add("top-bar");
+        root.setTop(topBox);
+
+        // ===== PRODUCT GRID =====
         GridPane grid = new GridPane();
-        grid.setHgap(70);
-        grid.setVgap(70);
+        grid.setHgap(40);
+        grid.setVgap(40);
         grid.setAlignment(Pos.CENTER);
 
-
-
-        double[] prices = {0, 2000, 3000, 5000, 2500, 3000, 10000, 20000};
-        int[] stock = {12, 0, 5, 8, 120, 3, 1, 7};
-
-        for (int i = 0; i < 8; i++) {
-            final int id = i;
-            final double price = prices[i];
-
-            ProductButton btn = new ProductButton(
-                    null,
-                    "Product " + (i + 1),
-                    price > 0 ? price : null,
-                    stock[i]
-            );
-            QuantitySelector qnt = new QuantitySelector();
-            VBox Product = new VBox(0, btn, qnt);
-
-
-            grid.add(Product, i % 4, i / 4);
+        for (int i = 0; i < names.length; i++) {
+            int id = i;
+            ProductButton btn = new ProductButton(null, names[i], prices[i], stock[i], 300, 380);
+            btn.setOnAction(e -> addToCart(id));
+            grid.add(btn, i % 4, i / 4);
         }
+        root.setCenter(grid);
 
+        // ===== CART PANEL =====
+        Label cartTitle = new Label("Таны сагс");
+        cartTitle.getStyleClass().add("cart-title");
 
+        cartItemsList = new VBox(12);
+        ScrollPane scroll = new ScrollPane(cartItemsList);
+        scroll.setFitToWidth(true);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
 
-        // ========== НИЙТ ДҮН + ТӨЛБӨРИЙН ТОВЧ ==========
+        VBox cartPane = new VBox(20, cartTitle, scroll);
+        cartPane.setPrefWidth(450);
+        cartPane.getStyleClass().add("cart-panel");
+
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        root.setRight(cartPane);
+
+        // ===== BOTTOM BAR =====
         totalLabel = new Label("Нийт: 0₮");
-        totalLabel.setStyle("-fx-font-size: 56px; -fx-font-weight: bold; -fx-text-fill: #ffdd00;");
+        totalLabel.getStyleClass().add("h1");
 
-        payButton = new Button("ТӨЛӨХ");
+        payButton = new Button("Төлөх");
+        payButton.getStyleClass().add("btn-primary");
         payButton.setDisable(true);
-        payButton.setStyle("-fx-background-color: #333344; -fx-text-fill: #666666; -fx-font-size: 56px; -fx-font-weight: bold; -fx-padding: 20 100; -fx-background-radius: 50;");
-        payButton.setOnAction(e -> System.out.println("Төлбөр төлнө: " + totalLabel.getText()));
+        payButton.setOnAction(e -> {
+            var map = new HashMap<String, PaymentScreen.CartItem>();
 
-        HBox footer = new HBox(100, totalLabel, payButton);
-        footer.setAlignment(Pos.CENTER);
+            for (var entry : cart.entrySet()) {
+                int id = entry.getKey();
+                int qty = entry.getValue();
 
-        // ========== БУЦАХ ТОВЧ ==========
-        Button backButton = new Button(Lang.get("back"));
-        backButton.setStyle("-fx-background-color: transparent; -fx-text-fill: #cccccc; -fx-font-size: 56px; -fx-font-weight: bold; -fx-padding: 20;");
-        backButton.setOnAction(e -> stage.setScene(new WelcomeScreen(stage).getScene()));
+                map.put(names[id],
+                    new PaymentScreen.CartItem(
+                        names[id], prices[id], qty
+                    )
+                );
+            }
 
-        HBox bottom = new HBox(150, backButton, footer);
-        bottom.setAlignment(Pos.CENTER);
-        bottom.setPadding(new Insets(80, 0, 100, 0));
+            double total = cart.entrySet().stream()
+                    .mapToDouble(en -> en.getValue() * prices[en.getKey()])
+                    .sum();
 
-        VBox root = new VBox(70, title, grid, bottom);
-        root.setAlignment(Pos.CENTER);
-        root.setPadding(new Insets(50));
-        root.setStyle("-fx-background-color: #001133;");
+            PaymentScreen ps = new PaymentScreen(
+                    stage,
+                    map,
+                    total,
+                    () -> System.out.println("Checking payment..."),
+                    () -> stage.setScene(scene)
+            );
+
+            stage.setScene(ps.getScene());
+        }); 
+
+
+        Button back = new Button(Lang.get("back"));
+        back.getStyleClass().add("btn-ghost");
+        back.setOnAction(e -> stage.setScene(new WelcomeScreen(stage).getScene()));
+
+        HBox bottomContent = new HBox(80, back, totalLabel, payButton);
+        bottomContent.setAlignment(Pos.CENTER);
+
+        VBox bottom = new VBox(bottomContent);
+        bottom.getStyleClass().add("bottom-bar");
+        root.setBottom(bottom);
 
         scene = new Scene(root, 1600, 1000);
+        scene.getStylesheets().add(
+                ClassLoader.getSystemResource("theme/theme.css").toExternalForm()
+        );
         scene.setCursor(javafx.scene.Cursor.NONE);
+
+        updateCartDisplay();
+    }
+
+    private void addToCart(int id) {
+        int qty = cart.getOrDefault(id, 0) + 1;
+        if (qty <= stock[id]) {
+            cart.put(id, qty);
+            updateTotal();
+            updateCartDisplay();
+        }
+    }
+
+    private void updateCartDisplay() {
+        cartItemsList.getChildren().clear();
+
+        if (cart.isEmpty()) {
+            Label empty = new Label("Сагс хоосон");
+            empty.getStyleClass().add("muted");
+            cartItemsList.getChildren().add(empty);
+            return;
+        }
+
+        for (var e : cart.entrySet()) {
+            int id = e.getKey();
+            int qty = e.getValue();
+
+            CartItemRow row = new CartItemRow(
+                    "/noImg.png",
+                    names[id],
+                    prices[id],
+                    qty,
+                    () -> { if (qty > 1) cart.put(id, qty - 1); else cart.remove(id); updateTotal(); updateCartDisplay(); },
+                    () -> { if (qty < stock[id]) cart.put(id, qty + 1); updateTotal(); updateCartDisplay(); },
+                    () -> { cart.remove(id); updateTotal(); updateCartDisplay(); }
+            );
+
+            cartItemsList.getChildren().add(row);
+        }
     }
 
     private void updateTotal() {
-        double total = 0;
-        double[] prices = {0, 2000, 3000, 5000, 2500, 3000, 10000, 20000};
-        for (Map.Entry<Integer, Integer> e : cart.entrySet()) {
-            total += e.getValue() * prices[e.getKey()];
-        }
-        totalLabel.setText("Нийт: " + String.format("%,.0f", total).replace(",", " ") + "₮");
+        double total = cart.entrySet().stream()
+                .mapToDouble(e -> e.getValue() * prices[e.getKey()])
+                .sum();
 
-        boolean hasItems = total > 0;
-        payButton.setDisable(!hasItems);
-        payButton.setStyle(hasItems
-                ? "-fx-background-color: #00aa55; -fx-text-fill: white; -fx-font-size: 56px; -fx-font-weight: bold; -fx-padding: 20 100; -fx-background-radius: 50;"
-                : "-fx-background-color: #333344; -fx-text-fill: #666666; -fx-font-size: 56px; -fx-font-weight: bold; -fx-padding: 20 100; -fx-background-radius: 50;");
+        totalLabel.setText("Нийт: " + String.format("%,.0f", total).replace(",", " ") + "₮");
+        payButton.setDisable(total == 0);
     }
 
     public void show(Stage stage) {
